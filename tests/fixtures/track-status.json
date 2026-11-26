@@ -1,0 +1,12 @@
+{
+  "result_list": [
+    {
+      "order_sn": "SN1",
+      "status": "IN_CABINET"
+    },
+    {
+      "order_sn": "SN2",
+      "status": "GOT"
+    }
+  ]
+}

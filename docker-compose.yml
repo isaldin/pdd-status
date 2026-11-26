@@ -1,0 +1,23 @@
+services:
+  pdd-status:
+    build: .
+    image: pdd-status
+    container_name: pdd-status
+    restart: unless-stopped
+    init: true                # tini: пересылает сигналы и подбирает процессы Chrome
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data      # профиль Chrome с сессией, state.json, кеши; содержит персональные данные
+    # Песочница Chrome включена: разрешаем ей создавать namespaces (профиль = стандартный Docker + clone/unshare/setns)
+    security_opt:
+      - seccomp=./docker/seccomp-chrome.json
+    shm_size: 1gb
+    # Наружу страницу отдаёт NPM. BIND_ADDR (из .env): 127.0.0.1, если NPM на этом же хосте,
+    # иначе LAN-адрес сервера, чтобы NPM с другой машины до него достучался.
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }

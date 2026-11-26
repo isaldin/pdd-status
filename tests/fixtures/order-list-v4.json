@@ -1,0 +1,85 @@
+{
+  "server_time": 1767400000,
+  "orders": [
+    {
+      "order_sn": "260101-111111111110001",
+      "order_status_prompt": "待收货",
+      "combined_order_status": 3,
+      "status": 3,
+      "order_status": 1,
+      "shipping_status": 1,
+      "display_amount": 3177,
+      "order_time": 1767225600,
+      "shipping_time": 1767312000,
+      "receive_time": 0,
+      "expect_auto_receive_time": 1770000000,
+      "tracking_number": "YT0000000000001",
+      "order_link_url": "order.html?order_sn=260101-111111111110001&page_from=1&main_orders=1",
+      "order_goods": [
+        {
+          "goods_id": "1",
+          "sku_id": "2",
+          "goods_name": "Electric Cleaning Brush, Multifunctional Mini Handheld",
+          "goods_price": 3177,
+          "goods_number": 1,
+          "thumb_url": "https://img.pddpic.com/fake/brush.jpeg",
+          "spec": "[Two-speed]"
+        }
+      ],
+      "mall": {
+        "mall_name": "Fake Mall"
+      },
+      "order_buttons": [
+        {
+          "button_code": 1,
+          "type": 7,
+          "type_value": {
+            "url": "order.html?x=1",
+            "msg": ""
+          },
+          "brief_prompt": "再次购买"
+        },
+        {
+          "button_code": 380,
+          "type": 10,
+          "type_value": {
+            "url": "goods_express.html?tracking_number=YT0000000000001&shipping_id=85&hide_address=1&order_sn=260101-111111111110001&goods_id=100000000001",
+            "msg": ""
+          },
+          "brief_prompt": "查看物流"
+        }
+      ]
+    },
+    {
+      "order_sn": "260102-222222222220002",
+      "order_status_prompt": "交易已取消",
+      "combined_order_status": 5,
+      "status": 7,
+      "order_status": 2,
+      "shipping_status": 0,
+      "display_amount": 1357,
+      "order_time": 1767225600,
+      "shipping_time": 0,
+      "receive_time": 0,
+      "expect_auto_receive_time": 0,
+      "tracking_number": "",
+      "order_link_url": "order.html?order_sn=260101-111111111110001&page_from=1&main_orders=1",
+      "order_goods": [
+        {
+          "goods_id": "1",
+          "sku_id": "2",
+          "goods_name": "Snow Removal Brush",
+          "goods_price": 3177,
+          "goods_number": 2,
+          "thumb_url": "https://img.pddpic.com/fake/snow.jpeg",
+          "spec": ""
+        }
+      ],
+      "mall": {
+        "mall_name": "Fake Mall"
+      }
+    }
+  ],
+  "extra_info": {},
+  "view_list": []
+}

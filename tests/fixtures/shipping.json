@@ -1,0 +1,18 @@
+{
+  "shipping": {
+    "shipping_id": 656,
+    "tracking_number": "JY00000000S000001",
+    "shipping_status": 20,
+    "traces": [
+      { "info": "Сіздің сәлемдемеңіз[kimigo-1] жетті. | Ваша посылка прибыла в [kimigo-1].", "time": "2026-11-20 23:21:19", "timeStamp": 1795188079, "status": "IN_CABINET", "statusTag": "待取件", "subStatus": "IN_CABINET_401" },
+      { "info": "Сәлемдеме Қазақстан кеденінен сәтті өтті | Посылка успешно прошла таможенное оформление в Казахстане", "time": "2026-11-11 18:17:07", "timeStamp": 1794392227, "status": "CLEARANCE_FINISH", "statusTag": "已清关", "subStatus": "CLEARANCE_FINISH_106" },
+      { "info": "Сәлемдеме қоймаға түсті | Посылка поступила на склад", "time": "2026-11-02 16:40:57", "timeStamp": 1793608857, "status": "INBOUND", "statusTag": "运输中", "subStatus": null },
+      { "info": "中国邮政已收取快件", "time": "2026-10-31 05:41:52", "timeStamp": 1793396512, "status": "GOT", "statusTag": "已揽件", "subStatus": null },
+      { "info": "商家已发货，正在通知邮政快递包裹取件", "time": "2026-10-30 09:30:56", "timeStamp": 1793325056, "status": "", "statusTag": "已发货", "subStatus": null },
+      { "info": "您已提交订单，请等待系统确认", "time": "2026-10-29 19:33:24", "timeStamp": 1793275004, "status": "CREATE", "statusTag": null, "subStatus": null }
+    ]
+  },
+  "is_support": true,
+  "server_time": 1795355553,
+  "error_code": 0
+}
