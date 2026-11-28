@@ -25,7 +25,6 @@ const TIMELINE_TIMEOUT_MS = 15_000;
 const LIST_WAIT_MS = 6_000;
 const DONE: string[] = ['received', 'closed'];
 const PAST_WAREHOUSE: string[] = ['international', 'to_pvz', 'pickup'];
-const STALE_TIMELINE_MS = 6 * 3_600_000;
 
 /** Добавить к заказам коды (track/status), последние шаги (track/latest) и номера консолидатора (со страниц лент). */
 export function mergeTracking(
@@ -49,11 +48,11 @@ export function mergeTracking(
 /**
  * Чьи ленты снимать в этой проверке: 1) активные, у которых изменился последний шаг или код
  * (или посылка уже за складом консолидатора, а его номера JY… у нас нет); 2) активные без ленты;
- * 3) активные, чья лента старше STALE_TIMELINE_MS, самые старые первыми: track/latest страница
- * запрашивает лишь для нескольких заказов, и без этого лента остальных не обновится никогда;
+ * 3) остальные активные, давно не перечитанные первыми: track/latest страница запрашивает лишь
+ *    для нескольких заказов, поэтому ленты всех активных перечитываются в каждой проверке;
  * 4) завершённые без ленты, новые первыми. Не больше max.
  */
-export function pickTimelines(orders: ScrapedOrder[], known: State, max: number, now = new Date()): ScrapedOrder[] {
+export function pickTimelines(orders: ScrapedOrder[], known: State, max: number): ScrapedOrder[] {
   const changed: ScrapedOrder[] = [];
   const missing: ScrapedOrder[] = [];
   const stale: { o: ScrapedOrder; at: string }[] = [];
@@ -66,7 +65,7 @@ export function pickTimelines(orders: ScrapedOrder[], known: State, max: number,
       if (!k?.timeline) missing.push(o);
       else if (o.latestStep && k.timelineKey !== timelineKey(o)) changed.push(o);
       else if (!k.kzTrack && PAST_WAREHOUSE.includes(k.stage)) changed.push(o); // номер JY… появился после снятия ленты
-      else if (!k.timelineAt || now.getTime() - Date.parse(k.timelineAt) >= STALE_TIMELINE_MS) stale.push({ o, at: k.timelineAt ?? '' });
+      else stale.push({ o, at: k.timelineAt ?? '' });
     } else if (o.pddStatus === 4 && !k?.timeline) {
       history.push(o);
     }

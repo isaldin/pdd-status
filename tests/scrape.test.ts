@@ -45,8 +45,8 @@ test('pickTimelines: changed active first, then active without timeline, then co
     [changed, 'international', { timeline: [step], timelineKey: 'DEPARTURE|2026-11-20T00:00:00.000Z', kzTrack: 'JY0' }],
     [same, 'international', { timeline: [step], timelineKey: timelineKey(same), kzTrack: 'JY0', timelineAt: NOW.toISOString() }],
   );
-  const picked = pickTimelines([doneOld, fresh, same, doneNew, changed], s, 10, NOW).map((o) => o.sn);
-  assert.deepEqual(picked, ['CH', 'NEW', 'D2', 'D1']);
+  const picked = pickTimelines([doneOld, fresh, same, doneNew, changed], s, 10).map((o) => o.sn);
+  assert.deepEqual(picked, ['CH', 'NEW', 'SAME', 'D2', 'D1']);
   assert.deepEqual(pickTimelines([doneOld, fresh, changed], s, 2).map((o) => o.sn), ['CH', 'NEW']);
 });
 
@@ -60,10 +60,14 @@ test('pickTimelines skips orders without the logistics link, cancelled, not ship
   assert.deepEqual(picked, []);
 });
 
-test('pickTimelines: an active order without a latest step in this scrape is not treated as changed', () => {
+test('pickTimelines: an active order without a latest step in this scrape is not treated as changed, only refetched in turn', () => {
   const a = order('A');
-  const s = known([a, 'china', { timeline: [step], timelineKey: 'GOT|2026-11-20T00:00:00.000Z', timelineAt: NOW.toISOString() }]);
-  assert.deepEqual(pickTimelines([a], s, 5, NOW), []);
+  const b = order('B', { latestStep: step });
+  const s = known(
+    [a, 'china', { timeline: [step], timelineKey: 'GOT|2026-11-20T00:00:00.000Z', timelineAt: NOW.toISOString() }],
+    [b, 'china', { timeline: [step], timelineKey: 'GOT|2026-11-20T00:00:00.000Z', timelineAt: NOW.toISOString() }],
+  );
+  assert.deepEqual(pickTimelines([a, b], s, 5).map((o) => o.sn), ['B', 'A']);
 });
 
 test('pickTimelines: received by user is not active', () => {
@@ -86,12 +90,12 @@ test('pickTimelines: past the consolidator but no KZ track yet → refetch (afte
     [a, 'international', { timeline: [step], timelineKey: timelineKey(a), timelineAt: NOW.toISOString() }],
     [c, 'china', { timeline: [step], timelineKey: timelineKey(c), timelineAt: NOW.toISOString() }],
   );
-  assert.deepEqual(pickTimelines([n, c, a], s, 5, NOW).map((o) => o.sn), ['A', 'N']);
+  assert.deepEqual(pickTimelines([n, c, a], s, 5).map((o) => o.sn), ['A', 'N', 'C']);
   s.orders.A!.kzTrack = 'JY1';
-  assert.deepEqual(pickTimelines([n, c, a], s, 5, NOW).map((o) => o.sn), ['N']);
+  assert.deepEqual(pickTimelines([n, c, a], s, 5).map((o) => o.sn), ['N', 'C', 'A']);
 });
 
-test('pickTimelines: PDD gives latest steps only for a few orders, so active timelines older than 6 h are refetched, oldest first', () => {
+test('pickTimelines: every active timeline is refetched each check, oldest first — PDD gives latest steps only for a few orders', () => {
   // реальный случай: track/latest пришёл для 5 заказов из 18, у остальных лента застряла на неделю
   const h = (n: number) => new Date(NOW.getTime() - n * 3_600_000).toISOString();
   const stale = order('STALE');
@@ -103,8 +107,8 @@ test('pickTimelines: PDD gives latest steps only for a few orders, so active tim
     [stale, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(7) }],
     [older, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(30) }],
     [never, 'international', { timeline: [step], kzTrack: 'JY0' }],
-    [recent, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(5) }],
+    [recent, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(1) }],
   );
-  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 10, NOW).map((o) => o.sn), ['NEVER', 'OLDER', 'STALE', 'D']);
-  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 2, NOW).map((o) => o.sn), ['NEVER', 'OLDER']);
+  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 10).map((o) => o.sn), ['NEVER', 'OLDER', 'STALE', 'RECENT', 'D']);
+  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 2).map((o) => o.sn), ['NEVER', 'OLDER']);
 });

@@ -17,7 +17,7 @@ export const config = {
   ratesFile: join(dataDir, 'rates.json'),
   ordersUrl: env.ORDERS_URL || 'https://mobile.yangkeduo.com/orders.html',
   maxScrolls: Number(env.MAX_SCROLLS || 10),
-  maxDetailPages: Number(env.MAX_DETAIL_PAGES || 5),
+  maxDetailPages: Number(env.MAX_DETAIL_PAGES || 30),
   checkIntervalMin: Number(env.CHECK_INTERVAL_MIN || 150),
   /** desktop — честный Chrome без подмен (есть вход по QR); android — эмуляция Pixel 7 */
   deviceMode: (env.DEVICE_MODE === 'android' ? 'android' : 'desktop') as 'desktop' | 'android',
