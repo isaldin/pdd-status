@@ -139,13 +139,21 @@ export async function scrape(page: Page, known: State, opts: { maxScrolls: numbe
     if (await looksLikeCaptcha(page)) return { kind: 'blocked', reason: 'captcha', screenshot: await page.screenshot() };
     listed.push(...parseRawDataOrders(rawData));
 
+    let misses = 0;
     for (let i = 0; i < opts.maxScrolls; i++) {
       const before = listResponses;
-      await page.mouse.wheel(0, 2_500 + Math.random() * 1_500);
+      // Следующую порцию PDD грузит только у низа списка, а он растёт с каждой порцией: крутим до конца.
+      const toBottom = await page.evaluate(() => document.documentElement.scrollHeight - window.scrollY - window.innerHeight);
+      await page.mouse.wheel(0, Math.max(0, toBottom) + 500 + Math.random() * 1_000);
       await page.waitForResponse((r) => r.url().includes('/aristotle/order_list_v4'), { timeout: LIST_WAIT_MS }).catch(() => null);
       await humanPause();
       await Promise.allSettled(pending);
-      if (listResponses === before || lastPage.length === 0) break; // список кончился
+      if (listResponses === before) {
+        if (++misses >= 2) break; // дважды докрутили до низа, а новой порции нет — список кончился
+        continue;
+      }
+      misses = 0;
+      if (lastPage.length === 0) break; // список кончился
       if (listComplete(lastPage, listed, known)) break; // дальше только старые завершённые
     }
     await Promise.allSettled(pending);
