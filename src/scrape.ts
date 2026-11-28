@@ -25,6 +25,7 @@ const TIMELINE_TIMEOUT_MS = 15_000;
 const LIST_WAIT_MS = 6_000;
 const DONE: string[] = ['received', 'closed'];
 const PAST_WAREHOUSE: string[] = ['international', 'to_pvz', 'pickup'];
+const STALE_TIMELINE_MS = 6 * 3_600_000;
 
 /** Добавить к заказам коды (track/status), последние шаги (track/latest) и номера консолидатора (со страниц лент). */
 export function mergeTracking(
@@ -46,13 +47,16 @@ export function mergeTracking(
 }
 
 /**
- * Чьи ленты снимать в этой проверке (по спеке): 1) активные, у которых изменился последний шаг или код
- * (или посылка уже за складом консолидатора, а его номера JY… у нас нет);
- * 2) активные без ленты; 3) завершённые без ленты, новые первыми. Не больше max.
+ * Чьи ленты снимать в этой проверке: 1) активные, у которых изменился последний шаг или код
+ * (или посылка уже за складом консолидатора, а его номера JY… у нас нет); 2) активные без ленты;
+ * 3) активные, чья лента старше STALE_TIMELINE_MS, самые старые первыми: track/latest страница
+ * запрашивает лишь для нескольких заказов, и без этого лента остальных не обновится никогда;
+ * 4) завершённые без ленты, новые первыми. Не больше max.
  */
-export function pickTimelines(orders: ScrapedOrder[], known: State, max: number): ScrapedOrder[] {
+export function pickTimelines(orders: ScrapedOrder[], known: State, max: number, now = new Date()): ScrapedOrder[] {
   const changed: ScrapedOrder[] = [];
   const missing: ScrapedOrder[] = [];
+  const stale: { o: ScrapedOrder; at: string }[] = [];
   const history: ScrapedOrder[] = [];
   for (const o of orders) {
     if (!o.expressUrl || !o.shippingTime) continue;
@@ -62,12 +66,14 @@ export function pickTimelines(orders: ScrapedOrder[], known: State, max: number)
       if (!k?.timeline) missing.push(o);
       else if (o.latestStep && k.timelineKey !== timelineKey(o)) changed.push(o);
       else if (!k.kzTrack && PAST_WAREHOUSE.includes(k.stage)) changed.push(o); // номер JY… появился после снятия ленты
+      else if (!k.timelineAt || now.getTime() - Date.parse(k.timelineAt) >= STALE_TIMELINE_MS) stale.push({ o, at: k.timelineAt ?? '' });
     } else if (o.pddStatus === 4 && !k?.timeline) {
       history.push(o);
     }
   }
   history.sort((a, b) => b.orderTime.localeCompare(a.orderTime));
-  return [...changed, ...missing, ...history].slice(0, max);
+  stale.sort((a, b) => a.at.localeCompare(b.at));
+  return [...changed, ...missing, ...stale.map((x) => x.o), ...history].slice(0, max);
 }
 
 /** Признак проверки безопасности вместо страницы. Уточнить, когда встретится живьём. */

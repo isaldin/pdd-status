@@ -223,3 +223,11 @@ test('kzTrack survives a scrape without the timeline page', () => {
   const s = seeded([order('A', { kzTrack: 'JY1' })]);
   assert.equal(applyCheck(s, [order('A')], {}, {}, {}, T1).next.orders.A!.kzTrack, 'JY1');
 });
+
+test('applyCheck remembers when the timeline was taken and keeps it when not refetched', () => {
+  const tl: Step[] = [{ time: '2026-11-20T00:00:00.000Z', text: 'Посылка поступила на склад', code: 'INBOUND' }];
+  const first = applyCheck(emptyState(), [order('A', { trackCode: 'GOT' })], {}, {}, { A: tl }, T0).next;
+  assert.equal(first.orders.A!.timelineAt, T0.toISOString());
+  const second = applyCheck(first, [order('A', { trackCode: 'GOT' })], {}, {}, {}, T1).next;
+  assert.equal(second.orders.A!.timelineAt, T0.toISOString());
+});

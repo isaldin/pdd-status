@@ -48,6 +48,7 @@ export type OrderState = ScrapedOrder & {
   summaryRu?: string;
   timeline?: Step[];
   timelineKey?: string /* trackCode|latestStep.time when timeline was taken */;
+  timelineAt?: string /* когда лента снята последний раз */;
   receivedMark?: ReceivedMark;
   pickupRemindedAt?: string;
   firstSeenAt: string;

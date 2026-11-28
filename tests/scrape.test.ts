@@ -4,6 +4,7 @@ import type { OrderState, ScrapedOrder, Stage, State, Step } from '../src/model.
 import { mergeTracking, pickTimelines } from '../src/scrape.js';
 import { emptyState, timelineKey } from '../src/state.js';
 
+const NOW = new Date('2026-11-28T09:00:00.000Z');
 const step: Step = { time: '2026-11-21T10:00:00.000Z', text: '运输中 | Ваша посылка отправлена', code: 'DEPARTURE' };
 const order = (sn: string, o: Partial<ScrapedOrder> = {}): ScrapedOrder => ({
   sn,
@@ -42,9 +43,9 @@ test('pickTimelines: changed active first, then active without timeline, then co
   const doneNew = order('D2', { pddStatus: 4, orderTime: '2026-10-01T00:00:00.000Z' });
   const s = known(
     [changed, 'international', { timeline: [step], timelineKey: 'DEPARTURE|2026-11-20T00:00:00.000Z', kzTrack: 'JY0' }],
-    [same, 'international', { timeline: [step], timelineKey: timelineKey(same), kzTrack: 'JY0' }],
+    [same, 'international', { timeline: [step], timelineKey: timelineKey(same), kzTrack: 'JY0', timelineAt: NOW.toISOString() }],
   );
-  const picked = pickTimelines([doneOld, fresh, same, doneNew, changed], s, 10).map((o) => o.sn);
+  const picked = pickTimelines([doneOld, fresh, same, doneNew, changed], s, 10, NOW).map((o) => o.sn);
   assert.deepEqual(picked, ['CH', 'NEW', 'D2', 'D1']);
   assert.deepEqual(pickTimelines([doneOld, fresh, changed], s, 2).map((o) => o.sn), ['CH', 'NEW']);
 });
@@ -61,8 +62,8 @@ test('pickTimelines skips orders without the logistics link, cancelled, not ship
 
 test('pickTimelines: an active order without a latest step in this scrape is not treated as changed', () => {
   const a = order('A');
-  const s = known([a, 'china', { timeline: [step], timelineKey: 'GOT|2026-11-20T00:00:00.000Z' }]);
-  assert.deepEqual(pickTimelines([a], s, 5), []);
+  const s = known([a, 'china', { timeline: [step], timelineKey: 'GOT|2026-11-20T00:00:00.000Z', timelineAt: NOW.toISOString() }]);
+  assert.deepEqual(pickTimelines([a], s, 5, NOW), []);
 });
 
 test('pickTimelines: received by user is not active', () => {
@@ -82,10 +83,28 @@ test('pickTimelines: past the consolidator but no KZ track yet → refetch (afte
   const c = order('C', { latestStep: step, trackCode: 'DEPARTURE' });
   const n = order('N');
   const s = known(
-    [a, 'international', { timeline: [step], timelineKey: timelineKey(a) }],
-    [c, 'china', { timeline: [step], timelineKey: timelineKey(c) }],
+    [a, 'international', { timeline: [step], timelineKey: timelineKey(a), timelineAt: NOW.toISOString() }],
+    [c, 'china', { timeline: [step], timelineKey: timelineKey(c), timelineAt: NOW.toISOString() }],
   );
-  assert.deepEqual(pickTimelines([n, c, a], s, 5).map((o) => o.sn), ['A', 'N']);
+  assert.deepEqual(pickTimelines([n, c, a], s, 5, NOW).map((o) => o.sn), ['A', 'N']);
   s.orders.A!.kzTrack = 'JY1';
-  assert.deepEqual(pickTimelines([n, c, a], s, 5).map((o) => o.sn), ['N']);
+  assert.deepEqual(pickTimelines([n, c, a], s, 5, NOW).map((o) => o.sn), ['N']);
+});
+
+test('pickTimelines: PDD gives latest steps only for a few orders, so active timelines older than 6 h are refetched, oldest first', () => {
+  // реальный случай: track/latest пришёл для 5 заказов из 18, у остальных лента застряла на неделю
+  const h = (n: number) => new Date(NOW.getTime() - n * 3_600_000).toISOString();
+  const stale = order('STALE');
+  const older = order('OLDER');
+  const never = order('NEVER');
+  const recent = order('RECENT');
+  const done = order('D', { pddStatus: 4 });
+  const s = known(
+    [stale, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(7) }],
+    [older, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(30) }],
+    [never, 'international', { timeline: [step], kzTrack: 'JY0' }],
+    [recent, 'international', { timeline: [step], kzTrack: 'JY0', timelineAt: h(5) }],
+  );
+  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 10, NOW).map((o) => o.sn), ['NEVER', 'OLDER', 'STALE', 'D']);
+  assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 2, NOW).map((o) => o.sn), ['NEVER', 'OLDER']);
 });

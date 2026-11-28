@@ -106,6 +106,7 @@ export function applyCheck(
       summaryRu: verdict ? verdict.summaryRu : sameStep ? p?.summaryRu : undefined,
       timeline,
       timelineKey: timelines[o.sn] ? timelineKey(o) : p?.timelineKey,
+      timelineAt: timelines[o.sn] ? nowIso : p?.timelineAt,
       receivedMark,
       pickupRemindedAt: stage === 'pickup' ? p?.pickupRemindedAt : undefined,
       firstSeenAt: p?.firstSeenAt ?? nowIso,
