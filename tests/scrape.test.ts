@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OrderState, ScrapedOrder, Stage, State, Step } from '../src/model.js';
-import { mergeTracking, pickTimelines } from '../src/scrape.js';
+import { listComplete, mergeTracking, pickTimelines } from '../src/scrape.js';
 import { emptyState, timelineKey } from '../src/state.js';
 
 const NOW = new Date('2026-11-28T09:00:00.000Z');
@@ -111,4 +111,15 @@ test('pickTimelines: every active timeline is refetched each check, oldest first
   );
   assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 10).map((o) => o.sn), ['NEVER', 'OLDER', 'STALE', 'RECENT', 'D']);
   assert.deepEqual(pickTimelines([done, recent, stale, older, never], s, 2).map((o) => o.sn), ['NEVER', 'OLDER']);
+});
+
+test('listComplete: a page of finished orders does not stop scrolling while a known active order is still below', () => {
+  // реальный случай: «Бумага А4» от 7.11 лежит ниже страницы завершённых и не обновлялась неделю
+  const doneA = order('DA', { pddStatus: 4 });
+  const doneB = order('DB', { pddStatus: 4 });
+  const old = order('OLD');
+  const s = known([doneA, 'received'], [doneB, 'closed'], [old, 'to_pvz']);
+  assert.equal(listComplete([doneA, doneB], [order('NEW'), doneA, doneB], s), false);
+  assert.equal(listComplete([doneA, doneB], [order('NEW'), doneA, doneB, old], s), true);
+  assert.equal(listComplete([doneA, order('X')], [doneA], s), false); // на странице есть незавершённый
 });

@@ -75,6 +75,16 @@ export function pickTimelines(orders: ScrapedOrder[], known: State, max: number)
   return [...changed, ...missing, ...stale.map((x) => x.o), ...history].slice(0, max);
 }
 
+/**
+ * Можно ли перестать листать список: последняя порция целиком из завершённых, и все незавершённые заказы
+ * из state.json уже встретились. Старый активный заказ бывает ниже страницы завершённых.
+ */
+export function listComplete(lastPage: ScrapedOrder[], listed: ScrapedOrder[], known: State): boolean {
+  if (!lastPage.every((o) => DONE.includes(known.orders[o.sn]?.stage ?? ''))) return false;
+  const seen = new Set(listed.map((o) => o.sn));
+  return Object.values(known.orders).every((k) => DONE.includes(k.stage) || seen.has(k.sn));
+}
+
 /** Признак проверки безопасности вместо страницы. Уточнить, когда встретится живьём. */
 async function looksLikeCaptcha(page: Page): Promise<boolean> {
   if (/verify|captcha/i.test(new URL(page.url()).pathname)) return true;
@@ -136,7 +146,7 @@ export async function scrape(page: Page, known: State, opts: { maxScrolls: numbe
       await humanPause();
       await Promise.allSettled(pending);
       if (listResponses === before || lastPage.length === 0) break; // список кончился
-      if (lastPage.every((o) => DONE.includes(known.orders[o.sn]?.stage ?? ''))) break; // дальше только старые завершённые
+      if (listComplete(lastPage, listed, known)) break; // дальше только старые завершённые
     }
     await Promise.allSettled(pending);
 
